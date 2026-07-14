@@ -27,3 +27,6 @@ class EmailMessage(BaseModel):
     # Gmail label ids already on the message (e.g. INBOX, UNREAD, CATEGORY_*),
     # used for the Gemini-free category fast-path.
     gmail_label_ids: list[str] = []
+    # True if this is the newest message in its thread. When False, someone has
+    # already replied after it, so the agent suppresses its own auto-reply.
+    is_last_in_thread: bool = True

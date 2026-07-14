@@ -35,7 +35,7 @@ def _make_processor(gmail: MagicMock, gemini: MagicMock) -> EmailProcessor:
 def test_personal_email_gets_labeled_and_replied():
     email = _make_email()
     gmail = MagicMock()
-    gmail.list_unread_message_ids.return_value = ["msg-1"]
+    gmail.list_candidate_message_ids.return_value = ["msg-1"]
     gmail.get_message.return_value = email
 
     gemini = MagicMock()
@@ -59,7 +59,7 @@ def test_personal_email_gets_labeled_and_replied():
 def test_promotional_email_marks_as_read_no_reply():
     email = _make_email(message_id="msg-2", thread_id="thread-2")
     gmail = MagicMock()
-    gmail.list_unread_message_ids.return_value = ["msg-2"]
+    gmail.list_candidate_message_ids.return_value = ["msg-2"]
     gmail.get_message.return_value = email
 
     gemini = MagicMock()
@@ -73,12 +73,33 @@ def test_promotional_email_marks_as_read_no_reply():
     gmail.reply_to_thread.assert_not_called()
 
 
+def test_personal_email_not_replied_when_already_answered_in_thread():
+    """If a newer message exists in the thread (the user already replied), the
+    agent labels but does NOT auto-reply."""
+    email = _make_email(message_id="msg-1b", thread_id="thread-1b")
+    email.is_last_in_thread = False
+    gmail = MagicMock()
+    gmail.list_candidate_message_ids.return_value = ["msg-1b"]
+    gmail.get_message.return_value = email
+
+    gemini = MagicMock()
+    gemini.analyze.return_value = EmailAnalysis(
+        label="Personal", confidence=0.9, should_reply=True, reply="Sure!"
+    )
+
+    processor = _make_processor(gmail, gemini)
+    processor.run_once()
+
+    assert call("msg-1b", "label-id-Personal") in gmail.add_label.call_args_list
+    gmail.reply_to_thread.assert_not_called()
+
+
 def test_client_email_never_auto_replies_even_if_model_says_so():
     """Guards the confirmed business rule: only Personal auto-replies, even if
     Gemini's should_reply flag comes back true for a non-eligible label."""
     email = _make_email(message_id="msg-3", thread_id="thread-3")
     gmail = MagicMock()
-    gmail.list_unread_message_ids.return_value = ["msg-3"]
+    gmail.list_candidate_message_ids.return_value = ["msg-3"]
     gmail.get_message.return_value = email
 
     gemini = MagicMock()
@@ -95,7 +116,7 @@ def test_client_email_never_auto_replies_even_if_model_says_so():
 def test_already_processed_message_is_skipped_on_next_poll():
     email = _make_email(message_id="msg-4", thread_id="thread-4")
     gmail = MagicMock()
-    gmail.list_unread_message_ids.return_value = ["msg-4"]
+    gmail.list_candidate_message_ids.return_value = ["msg-4"]
     gmail.get_message.return_value = email
 
     gemini = MagicMock()
@@ -116,7 +137,7 @@ def test_gmail_category_promotions_uses_fast_path_no_gemini_call():
         message_id="msg-5", thread_id="thread-5", gmail_label_ids=["INBOX", "UNREAD", "CATEGORY_PROMOTIONS"]
     )
     gmail = MagicMock()
-    gmail.list_unread_message_ids.return_value = ["msg-5"]
+    gmail.list_candidate_message_ids.return_value = ["msg-5"]
     gmail.get_message.return_value = email
 
     gemini = MagicMock()
@@ -135,7 +156,7 @@ def test_failed_email_is_retried_then_given_up():
     retried on subsequent polls, up to max_processing_attempts."""
     email = _make_email(message_id="msg-6", thread_id="thread-6")
     gmail = MagicMock()
-    gmail.list_unread_message_ids.return_value = ["msg-6"]
+    gmail.list_candidate_message_ids.return_value = ["msg-6"]
     gmail.get_message.return_value = email
 
     gemini = MagicMock()

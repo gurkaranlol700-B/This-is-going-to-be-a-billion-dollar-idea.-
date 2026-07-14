@@ -26,6 +26,8 @@ services:
         value: "3"
       - key: THREAD_HISTORY_MESSAGES
         value: "5"
+      - key: PROCESS_WINDOW_DAYS
+        value: "2"
       - key: DATABASE_URL
         value: sqlite:///data/app.db
       - key: LOG_LEVEL

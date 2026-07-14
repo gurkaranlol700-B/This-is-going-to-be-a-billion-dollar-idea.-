@@ -46,11 +46,12 @@ class EmailProcessor:
         Returns the number of messages actually processed this cycle.
         """
         try:
-            message_ids = self._gmail.list_unread_message_ids(
-                exclude_label=self._settings.processed_label_name
+            message_ids = self._gmail.list_candidate_message_ids(
+                exclude_label=self._settings.processed_label_name,
+                newer_than_days=self._settings.process_window_days,
             )
         except Exception:
-            logger.exception("Failed to list unread messages from Gmail")
+            logger.exception("Failed to list candidate messages from Gmail")
             return 0
 
         processed_count = 0
@@ -104,7 +105,13 @@ class EmailProcessor:
                 already_replied = thread_already_replied(session, email.thread_id)
 
             should_reply = bool(
-                analysis.should_reply and label_def.auto_reply_eligible and analysis.reply and not already_replied
+                analysis.should_reply
+                and label_def.auto_reply_eligible
+                and analysis.reply
+                and not already_replied
+                # Don't barge in if the user (or the sender) already sent a
+                # newer message in this thread.
+                and email.is_last_in_thread
             )
             if should_reply:
                 self._gmail.reply_to_thread(message_id, email.thread_id, analysis.reply)

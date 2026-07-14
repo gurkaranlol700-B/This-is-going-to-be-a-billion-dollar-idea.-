@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     poll_interval_seconds: int = 60
     max_retries: int = 3
     thread_history_messages: int = 5
+    # How far back the poll query looks for unhandled inbox mail. Bounds a
+    # fresh-database scan and lets the agent still catch a recent email even if
+    # it was read before the agent got to it.
+    process_window_days: int = 2
     # Give up on an email after this many failed processing attempts, so a
     # permanently-problematic message can't be retried forever (and burn quota).
     max_processing_attempts: int = 5

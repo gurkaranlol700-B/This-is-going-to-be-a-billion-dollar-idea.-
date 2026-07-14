@@ -53,10 +53,20 @@ class GmailClient:
         return self._my_email
 
     @with_retry(exceptions=(HttpError,))
-    def list_unread_message_ids(self, max_results: int = 25, exclude_label: str | None = None) -> list[str]:
-        """Lists unread inbox message ids, optionally excluding any that already
-        carry `exclude_label` (the restart-proof dedup marker)."""
-        query = "in:inbox is:unread"
+    def list_candidate_message_ids(
+        self, max_results: int = 25, exclude_label: str | None = None, newer_than_days: int | None = None
+    ) -> list[str]:
+        """Lists recent inbox message ids the agent hasn't handled yet.
+
+        Deliberately does NOT filter on `is:unread`: an email that was opened
+        (marked read) before the agent's next poll must still be processed.
+        Dedup is instead driven by `exclude_label` (the AI-Processed marker),
+        and `newer_than_days` bounds how far back to look so a fresh database
+        never triggers a scan of the entire inbox history.
+        """
+        query = "in:inbox"
+        if newer_than_days:
+            query += f" newer_than:{newer_than_days}d"
         if exclude_label:
             query += f' -label:"{exclude_label}"'
         response = (
@@ -83,7 +93,15 @@ class GmailClient:
         ) else None
 
         thread_id = raw["threadId"]
-        history = self._get_thread_history(thread_id, exclude_message_id=message_id, limit=thread_history_limit)
+        thread = self._get_raw_thread(thread_id)
+        history = self._build_thread_history(thread, exclude_message_id=message_id, limit=thread_history_limit)
+
+        # Whether this message is the newest in its thread. Gmail returns thread
+        # messages in ascending date order, so if it isn't last, someone (the
+        # user or the other party) already sent a later message — and the agent
+        # must not barge in with an auto-reply.
+        thread_messages = thread.get("messages", [])
+        is_last_in_thread = bool(thread_messages) and thread_messages[-1]["id"] == message_id
 
         return EmailMessage(
             message_id=message_id,
@@ -95,14 +113,14 @@ class GmailClient:
             received_at=received_at,
             thread_history=history,
             gmail_label_ids=raw.get("labelIds", []),
+            is_last_in_thread=is_last_in_thread,
         )
 
     @with_retry(exceptions=(HttpError,))
     def _get_raw_thread(self, thread_id: str) -> dict:
         return self._service.users().threads().get(userId="me", id=thread_id, format="full").execute()
 
-    def _get_thread_history(self, thread_id: str, exclude_message_id: str, limit: int) -> list[ThreadMessage]:
-        thread = self._get_raw_thread(thread_id)
+    def _build_thread_history(self, thread: dict, exclude_message_id: str, limit: int) -> list[ThreadMessage]:
         messages = [m for m in thread.get("messages", []) if m["id"] != exclude_message_id]
         my_email = self.get_my_email()
 
