@@ -1,0 +1,59 @@
+{
+  "gmail_category_shortcuts": {
+    "CATEGORY_PROMOTIONS": "Promotional",
+    "CATEGORY_SOCIAL": "Social",
+    "CATEGORY_UPDATES": "Updates",
+    "CATEGORY_FORUMS": "Social"
+  },
+  "labels": [
+    {
+      "key": "Promotional",
+      "gmail_label_name": "Promotional",
+      "description": "Marketing, advertisements, or anyone trying to sell something.",
+      "auto_reply_eligible": false,
+      "mark_as_read": true
+    },
+    {
+      "key": "Social",
+      "gmail_label_name": "Social Media",
+      "description": "Notifications from social media platforms such as YouTube, Instagram, X, or similar.",
+      "auto_reply_eligible": false,
+      "mark_as_read": false
+    },
+    {
+      "key": "Client",
+      "gmail_label_name": "Client",
+      "description": "Consulting, business, or client correspondence that is important and likely needs a considered, human-written response.",
+      "auto_reply_eligible": false,
+      "mark_as_read": false
+    },
+    {
+      "key": "Personal",
+      "gmail_label_name": "Personal",
+      "description": "Personal messages from friends or other people the recipient knows.",
+      "auto_reply_eligible": true,
+      "mark_as_read": false
+    },
+    {
+      "key": "Shopping",
+      "gmail_label_name": "Shopping",
+      "description": "Order confirmations, receipts, shipping updates, or anything related to a purchased product or service.",
+      "auto_reply_eligible": false,
+      "mark_as_read": false
+    },
+    {
+      "key": "Updates",
+      "gmail_label_name": "Updates",
+      "description": "Automated notifications, alerts, bills, statements, and confirmations that don't require a reply.",
+      "auto_reply_eligible": false,
+      "mark_as_read": false
+    },
+    {
+      "key": "Junk",
+      "gmail_label_name": "Junk",
+      "description": "Low-value or useless mail that doesn't fit any other category.",
+      "auto_reply_eligible": false,
+      "mark_as_read": false
+    }
+  ]
+}

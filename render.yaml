@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: ai-email-agent
+    env: docker
+    # Free plan: no persistent disk and the instance sleeps after ~15 min idle.
+    # That's fine here because dedup lives in Gmail itself (every processed
+    # message is stamped with the hidden AI-Processed label and excluded from
+    # the poll query), so a wiped filesystem never causes a re-label or
+    # double-reply. Keep the instance awake with a free uptime pinger hitting
+    # /health every ~10 min (see DEPLOYMENT.md). SQLite here is just local
+    # history/stats and may reset on restart.
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest
+      - key: GEMINI_TEMPERATURE
+        value: "0.4"
+      - key: GEMINI_MAX_OUTPUT_TOKENS
+        value: "1024"
+      - key: POLL_INTERVAL_SECONDS
+        value: "60"
+      - key: MAX_RETRIES
+        value: "3"
+      - key: THREAD_HISTORY_MESSAGES
+        value: "5"
+      - key: DATABASE_URL
+        value: sqlite:///data/app.db
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_DIR
+        value: app/logs
+      # Paste the full contents of the token.json produced locally by
+      # `python scripts/authorize_gmail.py` — it already embeds the OAuth
+      # client id/secret and refresh token, so GOOGLE_CLIENT_SECRET_PATH /
+      # GMAIL_TOKEN_PATH are not needed at runtime on Render.
+      - key: GMAIL_TOKEN_JSON
+        sync: false
+      - key: EMAIL_SIGNATURE
+        value: ""
